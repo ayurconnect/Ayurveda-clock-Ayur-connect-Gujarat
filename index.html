@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Ayurvedic Clock</title>
+    <style>
+        :root {
+            --bg-color: #0f1216; /* Deep dark slate for maximum contrast */
+            --wood-frame: #704214;
+            --wood-shadow: #3e250c;
+            --text-light: #f7f4eb;
+            
+            /* Enhanced, High-Contrast Dosha Colors */
+            --pitta-color: #ff6b35; /* Glowing Sunfire Orange/Red */
+            --vata-color: #3a9efd;  /* Electric Sky Blue */
+            --kapha-color: #4e9f3d; /* Rich Forest Green */
+        }
+
+        body {
+            background-color: var(--bg-color);
+            font-family: 'Georgia', serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            color: var(--text-light);
+            box-sizing: border-box;
+        }
+
+        /* Logo Header */
+        .logo-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 5px;
+        }
+
+        .logo-shield {
+            width: 50px;
+            height: 50px;
+            margin-bottom: 5px;
+        }
+
+        .logo-text-top {
+            font-family: sans-serif;
+            font-size: 0.9rem;
+            font-weight: 800;
+            color: #4da3ff;
+            letter-spacing: 1px;
+            border-bottom: 2px solid #4da3ff;
+            padding-bottom: 1px;
+        }
+
+        .logo-text-bottom {
+            font-family: sans-serif;
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: #fcae1e;
+            letter-spacing: 1.5px;
+            margin-top: 2px;
+            text-transform: uppercase;
+        }
+
+        .main-title {
+            font-size: 1.8rem;
+            font-weight: 900;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin: 8px 0 0 0;
+            text-align: center;
+            line-height: 1.1;
+        }
+
+        .subtitle {
+            font-size: 0.9rem;
+            font-style: italic;
+            color: #9cb961;
+            margin: 3px 0 20px 0;
+        }
+
+        /* Responsive Clock Wrapper */
+        .clock-wrapper {
+            width: 100%;
+            max-width: 400px;
+            aspect-ratio: 1 / 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto;
+        }
+
+        /* The Clock Outer Frame */
+        .clock-frame {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: #15191e;
+            border: 12px solid var(--wood-frame);
+            box-shadow: 
+                inset 0 0 15px rgba(0,0,0,0.8),
+                0 10px 25px rgba(0,0,0,0.5),
+                0 0 0 3px var(--wood-shadow);
+            position: relative;
+            overflow: hidden;
+            box-sizing: border-box;
+        }
+
+        /* Conic Gradient Base background */
+        .clock-pie-bg {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            border-radius: 50%;
+            background: conic-gradient(
+                var(--pitta-color) 0deg 45deg,
+                /* Vata/Pitta blend */
+                var(--pitta-color) 45deg, var(--vata-color) 75deg,
+                var(--vata-color) 75deg 165deg,
+                /* Vata/Kapha blend */
+                var(--vata-color) 165deg, var(--kapha-color) 195deg,
+                var(--kapha-color) 195deg 285deg,
+                /* Kapha/Pitta blend */
+                var(--kapha-color) 285deg, var(--pitta-color) 315deg,
+                var(--pitta-color) 315deg 360deg
+            );
+            z-index: 1;
+        }
+
+        /* Dark dimming overlay to dynamically pop the active Dosha */
+        .dim-overlay {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            z-index: 2;
+            pointer-events: none;
+            transition: background 0.5s ease;
+        }
+
+        /* Clock Elements Layer */
+        .clock-face {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            z-index: 3;
+        }
+
+        /* Numbers Positioning */
+        .dial-number {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            text-align: center;
+            line-height: 30px;
+            font-size: 1.15rem;
+            font-weight: bold;
+            color: rgba(255, 255, 255, 0.95);
+            transform: translate(-50%, -50%);
+            text-shadow: 0 2px 4px rgba(0,0,0,0.9);
+        }
+
+        /* Fixed Dosha Text Labels */
+        .dosha-label-block {
+            position: absolute;
+            text-align: center;
+            width: 130px;
+            transform: translate(-50%, -50%);
+            line-height: 1.2;
+            color: #fff;
+            text-shadow: 0 2px 5px rgba(0,0,0,0.9);
+            opacity: 0.4;
+            transition: opacity 0.5s ease;
+        }
+
+        .active-label {
+            opacity: 1;
+            font-weight: bold;
+        }
+
+        .dl-pitta { top: 28%; left: 50%; }
+        .dl-kapha { top: 58%; left: 26%; }
+        .dl-vata { top: 58%; left: 74%; }
+
+        .dl-icon {
+            width: 26px;
+            height: 26px;
+            margin-bottom: 2px;
+            fill: #fff;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.6));
+        }
+
+        .dl-name-en {
+            font-size: 1rem;
+            font-weight: 900;
+            letter-spacing: 1px;
+        }
+
+        .dl-name-hi {
+            font-size: 0.95rem;
+            font-weight: normal;
+            margin-top: -2px;
+        }
+
+        .dl-times {
+            font-family: sans-serif;
+            font-size: 0.55rem;
+            font-weight: bold;
+            margin-top: 3px;
+            opacity: 0.9;
+        }
+
+        /* Analog Hands Configuration */
+        .hand {
+            position: absolute;
+            bottom: 50%;
+            left: 50%;
+            transform-origin: bottom;
+            background-color: #ffffff;
+            border-radius: 4px;
+            transform: translateX(-50%) rotate(0deg);
+            z-index: 5;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.6);
+        }
+
+        .hour-hand {
+            width: 5px;
+            height: 22%;
+        }
+
+        .minute-hand {
+            width: 3.5px;
+            height: 33%;
+            background-color: #e0e0e0;
+        }
+
+        .second-hand {
+            width: 1.5px;
+            height: 37%;
+            background-color: #ff3b30;
+        }
+
+        .center-nut {
+            width: 10px;
+            height: 10px;
+            background-color: #ffffff;
+            border-radius: 50%;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 6;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.8);
+        }
+
+        /* Bottom Live Info Widget */
+        .live-widget {
+            margin-top: 20px;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.04);
+            padding: 15px 25px;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            width: 100%;
+            max-width: 360px;
+            box-sizing: border-box;
+            line-height: 1.4;
+        }
+
+        .live-date {
+            font-family: sans-serif;
+            font-size: 0.8rem;
+            font-weight: bold;
+            color: #9cb961;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-bottom: 2px;
+        }
+
+        .live-time {
+            font-family: monospace, sans-serif;
+            font-size: 1.6rem;
+            font-weight: bold;
+            color: #ffffff;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+
+        .live-status {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 8px;
+            border-top: 1px dashed rgba(255,255,255,0.1);
+            padding-top: 8px;
+            transition: color 0.5s ease;
+        }
+
+        .description-line {
+            font-size: 0.85rem;
+            margin: 4px 0;
+            text-align: left;
+            color: #ccc;
+        }
+
+        .description-line strong {
+            font-family: sans-serif;
+            font-size: 0.75rem;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            color: #888;
+        }
+
+        /* Weather Disclaimer Footnote */
+        .weather-disclaimer {
+            margin-top: 15px;
+            font-size: 0.75rem;
+            font-style: italic;
+            color: #718096;
+            max-width: 320px;
+            text-align: center;
+            line-height: 1.35;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Target Top Logo -->
+    <div class="logo-container">
+        <svg class="logo-shield" viewBox="0 0 100 100">
+            <path d="M50 12 C68 15, 80 16, 82 32 C82 56, 68 76, 50 88 C32 76, 18 56, 18 32 C20 16, 32 15, 50 12 Z" fill="#fcae1e"/>
+            <path d="M42 34 L72 44 L32 58 L42 48 L42 66 L50 53 L62 62 Z" fill="#1b4d75"/>
+        </svg>
+        <div class="logo-text-top">GPSC-AMO</div>
+        <div class="logo-text-bottom">Discussion</div>
+    </div>
+
+    <div class="main-title">The<br>Ayurveda Clock</div>
+    <div class="subtitle">Live in Harmony with Nature</div>
+
+    <!-- Responsive Clock Container -->
+    <div class="clock-wrapper">
+        <div class="clock-frame" id="clock-frame">
+            <div class="clock-pie-bg"></div>
+            <div class="dim-overlay" id="dim-overlay"></div>
+            
+            <div class="clock-face" id="clock-face">
+                
+                <!-- PITTA Static Data Label -->
+                <div class="dosha-label-block dl-pitta" id="lbl-pitta">
+                    <svg class="dl-icon" viewBox="0 0 24 24"><path d="M12 2S8.71 6.34 8.71 9.4c0 1.83 1.47 3.31 3.29 3.31s3.29-1.48 3.29-3.31C15.29 6.34 12 2 12 2zm0 18.5c-3.59 0-6.5-2.91-6.5-6.5 0-2.67 1.63-4.96 3.96-5.93.2-.08.43.02.49.23.07.21-.04.44-.25.51-1.89.65-3.2 2.42-3.2 4.44 0 2.48 2.02 4.5 4.5 4.5s4.5-2.02 4.5-4.5c0-1.12-.42-2.18-1.16-3-.15-.17-.13-.43.04-.58.17-.15.43-.13.58.04.92 1.02 1.44 2.34 1.44 3.74 0 3.59-2.91 6.5-6.5 6.5z"/></svg>
+                    <div class="dl-name-en">PITTA</div>
+                    <div class="dl-name-hi">पित्त</div>
+                    <div class="dl-times">10:00 AM – 2:00 PM<br>10:00 PM – 2:00 AM</div>
+                </div>
+
+                <!-- KAPHA Static Data Label -->
+                <div class="dosha-label-block dl-kapha" id="lbl-kapha">
+                    <svg class="dl-icon" viewBox="0 0 24 24"><path d="M17 8C14.24 8 12.06 9.87 11.29 12.42C10.53 9.87 8.35 8 5.58 8C2.5 8 0 10.5 0 13.58C0 18.06 7.65 22 11.29 22C14.93 22 22.58 18.06 22.58 13.58C22.58 10.5 20.08 8 17 8ZM11.29 19.92C8.75 17.61 2.35 14.39 2.35 13.58C2.35 12 3.8 10.35 5.58 10.35C7.94 10.35 9.77 12.55 9.87 15.35H11.29V19.92ZM20.23 13.58C20.23 14.39 13.83 17.61 11.29 19.92V15.36H12.7C12.8 12.56 14.63 10.36 17 10.36C18.78 10.36 20.23 12.01 20.23 13.58Z"/></svg>
+                    <div class="dl-name-en">KAPHA</div>
+                    <div class="dl-name-hi">कफ</div>
+                    <div class="dl-times">6:00 AM – 10:00 AM<br>6:00 PM – 10:00 PM</div>
+                </div>
+
+                <!-- VATA Static Data Label -->
+                <div class="dosha-label-block dl-vata" id="lbl-vata">
+                    <svg class="dl-icon" viewBox="0 0 24 24"><path d="M18.84 11.83C17.7 11.83 16.74 12.6 16.53 13.7H2.35V15.36H16.53C16.74 16.46 17.7 17.23 18.84 17.23C20.19 17.23 21.29 16.13 21.29 14.78C21.29 13.43 20.19 11.83 18.84 11.83ZM6.18 10.42H2.35V8.76H6.18C6.39 7.66 7.35 6.89 8.49 6.89C9.84 6.89 10.94 7.99 10.94 9.34C10.94 10.69 9.84 12.29 8.49 12.29C7.35 12.29 6.39 11.52 6.18 10.42ZM13.84 5.5H2.35V7.16H13.84C14.05 8.26 15.01 9.03 16.15 9.03C17.5 9.03 18.6 7.93 18.6 6.58C18.6 5.23 17.5 3.63 16.15 3.63C15.01 3.63 14.05 4.4 13.84 5.5Z"/></svg>
+                    <div class="dl-name-en">VATA</div>
+                    <div class="dl-name-hi">वात</div>
+                    <div class="dl-times">2:00 AM – 6:00 AM<br>2:00 PM – 6:00 PM</div>
+                </div>
+
+                <!-- Hands structure -->
+                <div class="hand hour-hand" id="hour"></div>
+                <div class="hand minute-hand" id="minute"></div>
+                <div class="hand second-hand" id="second"></div>
+                <div class="center-nut"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Status Tracker Bar at the bottom -->
+    <div class="live-widget">
+        <div class="live-date" id="live-date">Loading...</div>
+        <div class="live-time" id="live-time">00:00 AM</div>
+        <div class="live-status" id="live-status">Checking energy cycle...</div>
+        <div class="description-line" id="best-for"><strong>Best For:</strong> Loading...</div>
+        <div class="description-line" id="energy-desc"><strong>Energy:</strong> Loading...</div>
+    </div>
+
+    <!-- Weather Disclaimer Footnote -->
+    <div class="weather-disclaimer">
+        *Note: According to the weather, Dosha dominance may get affected.
+    </div>
+
+    <script>
+        const hourHand = document.getElementById('hour');
+        const minuteHand = document.getElementById('minute');
+        const secondHand = document.getElementById('second');
+        const clockFace = document.getElementById('clock-face');
+        const clockFrame = document.getElementById('clock-frame');
+        const liveDate = document.getElementById('live-date');
+        const liveTime = document.getElementById('live-time');
+        const liveStatus = document.getElementById('live-status');
+        const bestForElement = document.getElementById('best-for');
+        const energyElement = document.getElementById('energy-desc');
+        const dimOverlay = document.getElementById('dim-overlay');
+
+        const labelPitta = document.getElementById('lbl-pitta');
+        const labelKapha = document.getElementById('lbl-kapha');
+        const labelVata = document.getElementById('lbl-vata');
+
+        const ayurvedaDataMap = {
+            vata_morning: {
+                title: "VATA TIME (वात)",
+                best: "Meditation, breathwork, creative thinking",
+                energy: "Light, subtle, creative",
+                themeColor: "var(--vata-color)",
+                activeLabel: labelVata
+            },
+            vata_afternoon: {
+                title: "VATA TIME (वात)",
+                best: "Creative tasks, learning, planning",
+                energy: "Light, mobile, imaginative",
+                themeColor: "var(--vata-color)",
+                activeLabel: labelVata
+            },
+            kapha_morning: {
+                title: "KAPHA TIME (कफ)",
+                best: "Movement, exercise, breakfast",
+                energy: "Slow, steady, grounded",
+                themeColor: "var(--kapha-color)",
+                activeLabel: labelKapha
+            },
+            kapha_evening: {
+                title: "KAPHA TIME (कफ)",
+                best: "Light dinner, relaxation, winding down",
+                energy: "Calm, heavy, nurturing",
+                themeColor: "var(--kapha-color)",
+                activeLabel: labelKapha
+            },
+            pitta_midday: {
+                title: "PITTA TIME (पित्त)",
+                best: "Work, focus, largest meal of the day",
+                energy: "Strong digestion, sharp focus",
+                themeColor: "var(--pitta-color)",
+                activeLabel: labelPitta
+            },
+            pitta_night: {
+                title: "PITTA TIME (पित्त)",
+                best: "Deep sleep, detox, tissue repair",
+                energy: "Metabolism, internal cleansing",
+                themeColor: "var(--pitta-color)",
+                activeLabel: labelPitta
+            }
+        };
+
+        // Renders clock dial numbers dynamically relative to the container frame's current size
+        function drawNumbers() {
+            // Clear existing numbers if redrawing
+            document.querySelectorAll('.dial-number').forEach(n => n.remove());
+
+            const rect = clockFrame.getBoundingClientRect();
+            const center = rect.width / 2;
+            const radius = center * 0.82; // Place numbers slightly inside the rim
+
+            for (let i = 1; i <= 12; i++) {
+                const numDiv = document.createElement('div');
+                numDiv.classList.add('dial-number');
+                numDiv.textContent = i;
+
+                const angle = (i * 30) * (Math.PI / 180);
+                const x = center + radius * Math.sin(angle);
+                const y = center - radius * Math.cos(angle);
+
+                numDiv.style.left = `${x}px`;
+                numDiv.style.top = `${y}px`;
+
+                clockFace.insertBefore(numDiv, hourHand);
+            }
+        }
+
+        // Updates dynamic dim overlay masks to let only the current active dosha section glow fully saturated.
+        function updateDimOverlay(activeDosha) {
+            let pittaOpacity = 0.75;
+            let vataOpacity = 0.75;
+            let kaphaOpacity = 0.75;
+
+            if (activeDosha === 'pitta') pittaOpacity = 0.0;
+            if (activeDosha === 'vata') vataOpacity = 0.0;
+            if (activeDosha === 'kapha') kaphaOpacity = 0.0;
+
+            dimOverlay.style.background = `conic-gradient(
+                rgba(0,0,0,${pittaOpacity}) 0deg 60deg,
+                rgba(0,0,0,${vataOpacity}) 60deg 180deg,
+                rgba(0,0,0,${kaphaOpacity}) 180deg 300deg,
+                rgba(0,0,0,${pittaOpacity}) 300deg 360deg
+            )`;
+        }
+
+        function runClockEngine() {
+            const now = new Date();
+            const sec = now.getSeconds();
+            const min = now.getMinutes();
+            const hr = now.getHours();
+
+            // Date layout update
+            const dateOptions = { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' };
+            liveDate.textContent = now.toLocaleDateString('en-US', dateOptions);
+
+            // Digital 12-Hour formatted Time display below Date
+            let dispHr = hr % 12;
+            dispHr = dispHr ? dispHr : 12; // convert "0" to "12"
+            const dispMin = min < 10 ? '0' + min : min;
+            const ampm = hr >= 12 ? 'pm' : 'am';
+            liveTime.textContent = `${dispHr < 10 ? '0' + dispHr : dispHr}:${dispMin} ${ampm}`;
+
+            // Handle analog hands alignment logic
+            const degSec = (sec / 60) * 360;
+            const degMin = ((min / 60) * 360) + ((sec / 60) * 6);
+            const degHr = ((hr % 12) / 12 * 360) + ((min / 60) * 30);
+
+            secondHand.style.transform = `translateX(-50%) rotate(${degSec}deg)`;
+            minuteHand.style.transform = `translateX(-50%) rotate(${degMin}deg)`;
+            hourHand.style.transform = `translateX(-50%) rotate(${degHr}deg)`;
+
+            let currentData = {};
+            let currentKey = '';
+
+            if (hr >= 2 && hr < 6) {
+                currentData = ayurvedaDataMap.vata_morning;
+                currentKey = 'vata';
+            } else if (hr >= 14 && hr < 18) {
+                currentData = ayurvedaDataMap.vata_afternoon;
+                currentKey = 'vata';
+            } else if (hr >= 6 && hr < 10) {
+                currentData = ayurvedaDataMap.kapha_morning;
+                currentKey = 'kapha';
+            } else if (hr >= 18 && hr < 22) {
+                currentData = ayurvedaDataMap.kapha_evening;
+                currentKey = 'kapha';
+            } else if (hr >= 10 && hr < 14) {
+                currentData = ayurvedaDataMap.pitta_midday;
+                currentKey = 'pitta';
