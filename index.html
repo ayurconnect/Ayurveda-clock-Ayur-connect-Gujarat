@@ -545,3 +545,31 @@
             } else if (hr >= 10 && hr < 14) {
                 currentData = ayurvedaDataMap.pitta_midday;
                 currentKey = 'pitta';
+            } else {
+                currentData = ayurvedaDataMap.pitta_night;
+                currentKey = 'pitta';
+            }
+
+            // Update bottom live tracker widgets
+            liveStatus.textContent = currentData.title;
+            liveStatus.style.color = currentData.themeColor;
+            bestForElement.innerHTML = `<strong>Best For:</strong> ${currentData.best}`;
+            energyElement.innerHTML = `<strong>Energy:</strong> ${currentData.energy}`;
+
+            // Reset labels active state
+            [labelPitta, labelKapha, labelVata].forEach(lbl => lbl.classList.remove('active-label'));
+            currentData.activeLabel.classList.add('active-label');
+
+            // Apply dimming logic
+            updateDimOverlay(currentKey);
+        }
+
+        // Initialize elements immediately and listen for window resizing to redraw dial numbers responsively
+        drawNumbers();
+        runClockEngine();
+        setInterval(runClockEngine, 1000);
+
+        window.addEventListener('resize', drawNumbers);
+    </script>
+</body>
+</html>
